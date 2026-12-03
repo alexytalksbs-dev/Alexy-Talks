@@ -1,0 +1,6 @@
+{
+  "name": "Alexy Talks",
+  "description": "Plataforma organizacional para Alexy Silva gerenciar aulas de Business English, calendário 2027, alunos, reposições, anotações e financeiro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,388 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitives & identity
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAlexyOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'alexystudys@gmail.com';
+    }
+    function isDocOwner() {
+      return isAlexyOwner() && existing().ownerId == request.auth.uid;
+    }
+
+    // Validation helpers
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'name', 'whatsapp', 'email', 'level', 'goal',
+          'startDate', 'billingMode', 'feeAmount', 'dueDay', 'defaultDays',
+          'defaultStartTime', 'defaultDuration', 'defaultLink', 'active',
+          'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'name', 'whatsapp', 'email', 'level', 'goal',
+          'startDate', 'billingMode', 'feeAmount', 'dueDay', 'defaultDays',
+          'defaultStartTime', 'defaultDuration', 'defaultLink', 'active',
+          'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.type in ['aluno', 'turma']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.whatsapp is string && data.whatsapp.size() <= 30
+        && data.email is string && data.email.size() <= 120
+        && data.level is int && data.level >= 1 && data.level <= 3
+        && data.goal is string && data.goal.size() <= 300
+        && data.startDate is string && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.billingMode in ['mensal', 'por_aula']
+        && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 1000000
+        && data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31
+        && data.defaultDays is list && data.defaultDays.size() <= 7
+        && data.defaultDays.hasOnly(['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'])
+        && data.defaultStartTime is string && data.defaultStartTime.size() <= 5
+        && data.defaultDuration is int && data.defaultDuration >= 15 && data.defaultDuration <= 240
+        && data.defaultLink is string && data.defaultLink.size() <= 500
+        && data.active is bool
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentId', 'studentName', 'studentType', 'date',
+          'startTime', 'durationMinutes', 'meetingLink', 'status',
+          'needsMakeup', 'makeupId', 'topic', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'studentType', 'date',
+          'startTime', 'durationMinutes', 'meetingLink', 'status',
+          'needsMakeup', 'makeupId', 'topic', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.studentType in ['aluno', 'turma']
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.startTime is string && data.startTime.matches('^\\d{2}:\\d{2}$')
+        && data.durationMinutes is int && data.durationMinutes >= 15 && data.durationMinutes <= 240
+        && data.meetingLink is string && data.meetingLink.size() <= 500
+        && data.status in ['agendada', 'realizada', 'falta', 'cancelada', 'reposta']
+        && data.needsMakeup is bool
+        && data.makeupId is string && data.makeupId.size() <= 128
+        && data.topic is string && data.topic.size() <= 200
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMakeup(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentId', 'studentName', 'originalLessonId',
+          'originalDate', 'originalTime', 'reason', 'cancelledBy', 'deadline',
+          'newDate', 'newTime', 'newLessonId', 'status', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'originalLessonId',
+          'originalDate', 'originalTime', 'reason', 'cancelledBy', 'deadline',
+          'newDate', 'newTime', 'newLessonId', 'status', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.originalLessonId is string && data.originalLessonId.size() <= 128
+        && data.originalDate is string && data.originalDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.originalTime is string && data.originalTime.matches('^\\d{2}:\\d{2}$')
+        && data.reason is string && data.reason.size() <= 300
+        && data.cancelledBy in ['aluno', 'professor', 'feriado']
+        && data.deadline is string && data.deadline.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.newDate is string && data.newDate.size() <= 10
+        && data.newTime is string && data.newTime.size() <= 5
+        && data.newLessonId is string && data.newLessonId.size() <= 128
+        && data.status in ['pendente', 'agendada', 'concluida', 'expirada']
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentId', 'studentName', 'lessonId', 'date',
+          'contentGiven', 'vocabulary', 'difficulties', 'homework', 'nextSteps',
+          'links', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'lessonId', 'date',
+          'contentGiven', 'vocabulary', 'difficulties', 'homework', 'nextSteps',
+          'links', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.lessonId is string && data.lessonId.size() <= 128
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.contentGiven is string && data.contentGiven.size() <= 2000
+        && data.vocabulary is string && data.vocabulary.size() <= 1500
+        && data.difficulties is string && data.difficulties.size() <= 1500
+        && data.homework is string && data.homework.size() <= 1500
+        && data.nextSteps is string && data.nextSteps.size() <= 1500
+        && data.links is list && data.links.size() <= 10
+        && (data.links.size() == 0 || (data.links[0] is string && data.links[0].size() <= 500))
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentId', 'studentName', 'studentWhatsapp', 'billingMode',
+          'referenceMonth', 'amount', 'dueDate', 'paidDate', 'method', 'status',
+          'notes', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'studentWhatsapp', 'billingMode',
+          'referenceMonth', 'amount', 'dueDate', 'paidDate', 'method', 'status',
+          'notes', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.studentWhatsapp is string && data.studentWhatsapp.size() <= 30
+        && data.billingMode in ['mensal', 'por_aula']
+        && data.referenceMonth is string && data.referenceMonth.matches('^\\d{4}-\\d{2}$')
+        && data.amount is number && data.amount >= 0 && data.amount <= 1000000
+        && data.dueDate is string && data.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.paidDate is string && data.paidDate.size() <= 10
+        && data.method in ['pix', 'cartao', 'transferencia', 'boleto', 'dinheiro']
+        && data.status in ['pago', 'pendente', 'atrasado']
+        && data.notes is string && data.notes.size() <= 300
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'amount', 'date', 'notes',
+          'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'amount', 'date', 'notes',
+          'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.amount is number && data.amount >= 0 && data.amount <= 1000000
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.notes is string && data.notes.size() <= 300
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLevelHistory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentId', 'studentName', 'fromLevel', 'toLevel',
+          'date', 'observation', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'fromLevel', 'toLevel',
+          'date', 'observation', 'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.fromLevel is int && data.fromLevel >= 1 && data.fromLevel <= 3
+        && data.toLevel is int && data.toLevel >= 1 && data.toLevel <= 3
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.observation is string && data.observation.size() <= 500
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'holidays', 'recesses', 'levels', 'defaultHourlyRate',
+          'defaultMonthlyRate', 'defaultDuration', 'pixKey', 'sampleSeeded', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'holidays', 'recesses', 'levels', 'defaultHourlyRate',
+          'defaultMonthlyRate', 'defaultDuration', 'pixKey', 'sampleSeeded', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.holidays is list && data.holidays.size() <= 60
+        && (data.holidays.size() == 0 || (data.holidays[0] is map && data.holidays[0].date is string && data.holidays[0].name is string))
+        && data.recesses is list && data.recesses.size() <= 20
+        && (data.recesses.size() == 0 || (data.recesses[0] is map && data.recesses[0].startDate is string && data.recesses[0].endDate is string))
+        && data.levels is list && data.levels.size() == 3
+        && data.levels[0] is map && data.levels[1] is map && data.levels[2] is map
+        && data.defaultHourlyRate is number && data.defaultHourlyRate >= 0 && data.defaultHourlyRate <= 100000
+        && data.defaultMonthlyRate is number && data.defaultMonthlyRate >= 0 && data.defaultMonthlyRate <= 100000
+        && data.defaultDuration is int && data.defaultDuration >= 15 && data.defaultDuration <= 240
+        && data.pixKey is string && data.pixKey.size() <= 150
+        && data.sampleSeeded is bool
+        && data.updatedAt is timestamp;
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(studentId) && isAlexyOwner() && isValidStudent(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId) && isDocOwner() && isValidStudent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'type', 'name', 'whatsapp', 'email', 'level', 'goal', 'startDate',
+          'billingMode', 'feeAmount', 'dueDay', 'defaultDays', 'defaultStartTime',
+          'defaultDuration', 'defaultLink', 'active', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(studentId) && isDocOwner();
+    }
+
+    match /lessons/{lessonId} {
+      allow get: if isValidId(lessonId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(lessonId) && isAlexyOwner() && isValidLesson(incoming())
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && get(/databases/$(database)/documents/students/$(incoming().studentId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(lessonId) && isDocOwner() && isValidLesson(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentId', 'studentName', 'studentType', 'date', 'startTime',
+          'durationMinutes', 'meetingLink', 'status', 'needsMakeup',
+          'makeupId', 'topic', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(lessonId) && isDocOwner();
+    }
+
+    match /makeups/{makeupId} {
+      allow get: if isValidId(makeupId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(makeupId) && isAlexyOwner() && isValidMakeup(incoming())
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && get(/databases/$(database)/documents/students/$(incoming().studentId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(makeupId) && isDocOwner() && isValidMakeup(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentId', 'studentName', 'originalLessonId', 'originalDate',
+          'originalTime', 'reason', 'cancelledBy', 'deadline', 'newDate',
+          'newTime', 'newLessonId', 'status', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(makeupId) && isDocOwner();
+    }
+
+    match /notes/{noteId} {
+      allow get: if isValidId(noteId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(noteId) && isAlexyOwner() && isValidNote(incoming())
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && get(/databases/$(database)/documents/students/$(incoming().studentId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(noteId) && isDocOwner() && isValidNote(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentId', 'studentName', 'lessonId', 'date', 'contentGiven',
+          'vocabulary', 'difficulties', 'homework', 'nextSteps', 'links',
+          'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(noteId) && isDocOwner();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(paymentId) && isAlexyOwner() && isValidPayment(incoming())
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && get(/databases/$(database)/documents/students/$(incoming().studentId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(paymentId) && isDocOwner() && isValidPayment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentId', 'studentName', 'studentWhatsapp', 'billingMode',
+          'referenceMonth', 'amount', 'dueDate', 'paidDate', 'method',
+          'status', 'notes', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(paymentId) && isDocOwner();
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(expenseId) && isAlexyOwner() && isValidExpense(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(expenseId) && isDocOwner() && isValidExpense(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'amount', 'date', 'notes', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(expenseId) && isDocOwner();
+    }
+
+    match /levelHistory/{historyId} {
+      allow get: if isValidId(historyId) && isDocOwner();
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(historyId) && isAlexyOwner() && isValidLevelHistory(incoming())
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && get(/databases/$(database)/documents/students/$(incoming().studentId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(historyId) && isDocOwner() && isValidLevelHistory(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentId', 'studentName', 'fromLevel', 'toLevel', 'date',
+          'observation', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(historyId) && isDocOwner();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isAlexyOwner() && settingId == request.auth.uid;
+      allow list: if isAlexyOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(settingId) && isAlexyOwner() && settingId == request.auth.uid
+        && isValidSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAlexyOwner() && settingId == request.auth.uid
+        && isValidSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'holidays', 'recesses', 'levels', 'defaultHourlyRate',
+          'defaultMonthlyRate', 'defaultDuration', 'pixKey', 'sampleSeeded', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAlexyOwner() && settingId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Lora", Georgia, serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --color-navy-top: #26227A;
+  --color-navy-bottom: #0D0B3D;
+  --color-brand-navy: #100C53;
+  --color-brand-gold: #F6C52A;
+  --color-brand-coral: #F58A7A;
+  --color-lilac-muted: #CBC5EB;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    color: #ffffff;
+    background: linear-gradient(155deg, #26227A 0%, #17135E 48%, #0D0B3D 100%);
+    background-attachment: fixed;
+    min-height: 100%;
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, .font-display-italic {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-style: italic;
+  }
+
+  input, select, textarea {
+    color-scheme: dark;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-card {
+  background: rgba(16, 12, 83, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.glass-card-soft {
+  background: rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Custom scrollbar for desktop dark navy theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(13, 11, 61, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(203, 197, 235, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(246, 197, 42, 0.55);
+}

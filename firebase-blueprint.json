@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Aluno individual ou turma de Business English gerenciada por Alexy Silva.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["aluno", "turma"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "level": { "type": "integer" },
+        "goal": { "type": "string", "maxLength": 300 },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "billingMode": { "type": "string", "enum": ["mensal", "por_aula"] },
+        "feeAmount": { "type": "number" },
+        "dueDay": { "type": "integer" },
+        "defaultDays": { "type": "array" },
+        "defaultStartTime": { "type": "string", "maxLength": 5 },
+        "defaultDuration": { "type": "integer" },
+        "defaultLink": { "type": "string", "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "name",
+        "whatsapp",
+        "email",
+        "level",
+        "goal",
+        "startDate",
+        "billingMode",
+        "feeAmount",
+        "dueDay",
+        "defaultDays",
+        "defaultStartTime",
+        "defaultDuration",
+        "defaultLink",
+        "active",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Aula agendada ou realizada no calendário e agenda.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentType": { "type": "string", "enum": ["aluno", "turma"] },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "startTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "durationMinutes": { "type": "integer" },
+        "meetingLink": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["agendada", "realizada", "falta", "cancelada", "reposta"] },
+        "needsMakeup": { "type": "boolean" },
+        "makeupId": { "type": "string", "maxLength": 128 },
+        "topic": { "type": "string", "maxLength": 200 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studentId",
+        "studentName",
+        "studentType",
+        "date",
+        "startTime",
+        "durationMinutes",
+        "meetingLink",
+        "status",
+        "needsMakeup",
+        "makeupId",
+        "topic",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Makeup": {
+      "title": "Makeup",
+      "description": "Reposição pendente ou agendada vinculada a uma aula original.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "originalLessonId": { "type": "string", "maxLength": 128 },
+        "originalDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "originalTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "cancelledBy": { "type": "string", "enum": ["aluno", "professor", "feriado"] },
+        "deadline": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "newDate": { "type": "string", "maxLength": 10 },
+        "newTime": { "type": "string", "maxLength": 5 },
+        "newLessonId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pendente", "agendada", "concluida", "expirada"] },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studentId",
+        "studentName",
+        "originalLessonId",
+        "originalDate",
+        "originalTime",
+        "reason",
+        "cancelledBy",
+        "deadline",
+        "newDate",
+        "newTime",
+        "newLessonId",
+        "status",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Anotação pedagógica por aula e por aluno.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "contentGiven": { "type": "string", "maxLength": 2000 },
+        "vocabulary": { "type": "string", "maxLength": 1500 },
+        "difficulties": { "type": "string", "maxLength": 1500 },
+        "homework": { "type": "string", "maxLength": 1500 },
+        "nextSteps": { "type": "string", "maxLength": 1500 },
+        "links": { "type": "array" },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studentId",
+        "studentName",
+        "lessonId",
+        "date",
+        "contentGiven",
+        "vocabulary",
+        "difficulties",
+        "homework",
+        "nextSteps",
+        "links",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Registro financeiro de cobrança e recebimento por aluno.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentWhatsapp": { "type": "string", "maxLength": 30 },
+        "billingMode": { "type": "string", "enum": ["mensal", "por_aula"] },
+        "referenceMonth": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paidDate": { "type": "string", "maxLength": 10 },
+        "method": { "type": "string", "enum": ["pix", "cartao", "transferencia", "boleto", "dinheiro"] },
+        "status": { "type": "string", "enum": ["pago", "pendente", "atrasado"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studentId",
+        "studentName",
+        "studentWhatsapp",
+        "billingMode",
+        "referenceMonth",
+        "amount",
+        "dueDate",
+        "paidDate",
+        "method",
+        "status",
+        "notes",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Despesa operacional do professor.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "amount",
+        "date",
+        "notes",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelHistory": {
+      "title": "LevelHistory",
+      "description": "Registro de evolução de nível de um aluno.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fromLevel": { "type": "integer" },
+        "toLevel": { "type": "integer" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "observation": { "type": "string", "maxLength": 500 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studentId",
+        "studentName",
+        "fromLevel",
+        "toLevel",
+        "date",
+        "observation",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Configurações do ano letivo 2027, feriados, recessos, valores e níveis.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "holidays": { "type": "array" },
+        "recesses": { "type": "array" },
+        "levels": { "type": "array" },
+        "defaultHourlyRate": { "type": "number" },
+        "defaultMonthlyRate": { "type": "number" },
+        "defaultDuration": { "type": "integer" },
+        "pixKey": { "type": "string", "maxLength": 150 },
+        "sampleSeeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "holidays",
+        "recesses",
+        "levels",
+        "defaultHourlyRate",
+        "defaultMonthlyRate",
+        "defaultDuration",
+        "pixKey",
+        "sampleSeeded",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Alunos e turmas de Alexy Silva."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Aulas individuais e de turma agendadas."
+    },
+    "/makeups/{makeupId}": {
+      "schema": { "$ref": "#/entities/Makeup" },
+      "description": "Reposições pendentes e reagendadas."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Anotações de aula e progresso."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Pagamentos e mensalidades."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Despesas operacionais."
+    },
+    "/levelHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/LevelHistory" },
+      "description": "Histórico de evolução de nível dos alunos."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Settings" },
+      "description": "Configurações globais do workspace (ID = UID do usuário)."
+    }
+  }
+}
