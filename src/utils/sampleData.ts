@@ -11,6 +11,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { addDaysISO, getFortalezaNowParts } from './dateFormat';
 
 export async function seedSampleData(ownerId: string): Promise<void> {
+  await deleteAllSampleData(ownerId);
   const now = getFortalezaNowParts();
   const today = now.dateISO;
   const monthKey = now.monthKey;
@@ -124,13 +125,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
     handleFirestoreError(error, OperationType.WRITE, 'students');
   }
 
-  // Step 2: Commit dependent collections
-  try {
-    const batch2 = writeBatch(db);
-
-    const sampleLessons = [
-      {
-        id: 'sample_les_today_1',
+  // Step 2: Commit dependent collections in small batches (<= 4 docs per batch)
+  // to stay well within Firestore's per-request security-rule lookup limit.
+  const dependentWrites: Array<{ col: string; id: string; data: Record<string, unknown> }> = [
+    {
+      col: 'lessons',
+      id: 'sample_les_today_1',
+      data: {
+        ownerId,
         studentId: 'sample_stu_rafael',
         studentName: 'Rafael Mendes',
         studentType: 'aluno',
@@ -142,9 +144,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: false,
         makeupId: '',
         topic: 'Negociação de prazos e SLA com parceiros',
+        isSample: true,
       },
-      {
-        id: 'sample_les_today_2',
+    },
+    {
+      col: 'lessons',
+      id: 'sample_les_today_2',
+      data: {
+        ownerId,
         studentId: 'sample_stu_marina',
         studentName: 'Marina Costa',
         studentType: 'aluno',
@@ -156,9 +163,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: false,
         makeupId: '',
         topic: 'Executive Storytelling & Q4 Board Deck',
+        isSample: true,
       },
-      {
-        id: 'sample_les_today_3',
+    },
+    {
+      col: 'lessons',
+      id: 'sample_les_today_3',
+      data: {
+        ownerId,
         studentId: 'sample_turma_atlas',
         studentName: 'Turma In-Company Atlas',
         studentType: 'turma',
@@ -170,9 +182,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: false,
         makeupId: '',
         topic: 'Daily Stand-ups & Incident Post-Mortems',
+        isSample: true,
       },
-      {
-        id: 'sample_les_past_1',
+    },
+    {
+      col: 'lessons',
+      id: 'sample_les_past_1',
+      data: {
+        ownerId,
         studentId: 'sample_stu_camila',
         studentName: 'Camila Andrade',
         studentType: 'aluno',
@@ -184,9 +201,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: true,
         makeupId: 'sample_mak_1',
         topic: 'Business Introductions & Elevator Pitch',
+        isSample: true,
       },
-      {
-        id: 'sample_les_past_2',
+    },
+    {
+      col: 'lessons',
+      id: 'sample_les_past_2',
+      data: {
+        ownerId,
         studentId: 'sample_stu_marina',
         studentName: 'Marina Costa',
         studentType: 'aluno',
@@ -198,9 +220,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: false,
         makeupId: '',
         topic: 'Handling Tough Q&A from Investors',
+        isSample: true,
       },
-      {
-        id: 'sample_les_2027_jan',
+    },
+    {
+      col: 'lessons',
+      id: 'sample_les_2027_jan',
+      data: {
+        ownerId,
         studentId: 'sample_stu_marina',
         studentName: 'Marina Costa',
         studentType: 'aluno',
@@ -212,9 +239,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: false,
         makeupId: '',
         topic: 'Planejamento Anual 2027 em Inglês',
+        isSample: true,
       },
-      {
-        id: 'sample_les_2027_mar',
+    },
+    {
+      col: 'lessons',
+      id: 'sample_les_2027_mar',
+      data: {
+        ownerId,
         studentId: 'sample_turma_atlas',
         studentName: 'Turma In-Company Atlas',
         studentType: 'turma',
@@ -226,94 +258,90 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         needsMakeup: false,
         makeupId: '',
         topic: 'Project Status Reviews & Roadmaps',
-      },
-    ];
-
-    for (const l of sampleLessons) {
-      batch2.set(doc(db, 'lessons', l.id), {
-        ownerId,
-        ...l,
         isSample: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    batch2.set(doc(db, 'makeups', 'sample_mak_1'), {
-      ownerId,
-      studentId: 'sample_stu_camila',
-      studentName: 'Camila Andrade',
-      originalLessonId: 'sample_les_past_1',
-      originalDate: yesterday,
-      originalTime: '18:00',
-      reason: 'Viagem corporativa de última hora.',
-      cancelledBy: 'aluno',
-      deadline: addDaysISO(today, 21),
-      newDate: '',
-      newTime: '',
-      newLessonId: '',
-      status: 'pendente',
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    batch2.set(doc(db, 'makeups', 'sample_mak_2'), {
-      ownerId,
-      studentId: 'sample_stu_rafael',
-      studentName: 'Rafael Mendes',
-      originalLessonId: '',
-      originalDate: twoDaysAgo,
-      originalTime: '08:00',
-      reason: 'Reunião urgente de diretoria.',
-      cancelledBy: 'aluno',
-      deadline: addDaysISO(today, 14),
-      newDate: nextWeek,
-      newTime: '14:00',
-      newLessonId: '',
-      status: 'agendada',
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    batch2.set(doc(db, 'notes', 'sample_note_1'), {
-      ownerId,
-      studentId: 'sample_stu_marina',
-      studentName: 'Marina Costa',
-      lessonId: 'sample_les_past_2',
-      date: twoDaysAgo,
-      contentGiven: 'Estruturação de respostas diplomáticas para perguntas críticas em reuniões de conselho.',
-      vocabulary: 'to push back constructively, bottom line, trade-off, scalability, margin pressure',
-      difficulties: 'Pronúncia de "hierarchy" e uso de condicionais mistas sob pressão.',
-      homework: 'Gravar áudio de 2 minutos respondendo à objeção sobre CAC.',
-      nextSteps: 'Simulação completa do deck do Q4 na próxima aula.',
-      links: ['https://hbr.org/2023/executive-storytelling'],
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    batch2.set(doc(db, 'notes', 'sample_note_2'), {
-      ownerId,
-      studentId: 'sample_stu_rafael',
-      studentName: 'Rafael Mendes',
-      lessonId: 'sample_les_today_1',
-      date: today,
-      contentGiven: 'Negociação de SLA, cláusulas de entrega e follow-up por e-mail.',
-      vocabulary: 'lead time, bottleneck, contingency plan, binding agreement, waiver',
-      difficulties: 'Diferença entre "on time" e "in time" em contratos.',
-      homework: 'Redigir 2 e-mails de cobrança diplomática para fornecedor.',
-      nextSteps: 'Roleplay de ligação de renegociação de frete.',
-      links: [],
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    const samplePayments = [
-      {
-        id: 'sample_pay_marina',
+      },
+    },
+    {
+      col: 'makeups',
+      id: 'sample_mak_1',
+      data: {
+        ownerId,
+        studentId: 'sample_stu_camila',
+        studentName: 'Camila Andrade',
+        originalLessonId: 'sample_les_past_1',
+        originalDate: yesterday,
+        originalTime: '18:00',
+        reason: 'Viagem corporativa de última hora.',
+        cancelledBy: 'aluno',
+        deadline: addDaysISO(today, 21),
+        newDate: '',
+        newTime: '',
+        newLessonId: '',
+        status: 'pendente',
+        isSample: true,
+      },
+    },
+    {
+      col: 'makeups',
+      id: 'sample_mak_2',
+      data: {
+        ownerId,
+        studentId: 'sample_stu_rafael',
+        studentName: 'Rafael Mendes',
+        originalLessonId: '',
+        originalDate: twoDaysAgo,
+        originalTime: '08:00',
+        reason: 'Reunião urgente de diretoria.',
+        cancelledBy: 'aluno',
+        deadline: addDaysISO(today, 14),
+        newDate: nextWeek,
+        newTime: '14:00',
+        newLessonId: '',
+        status: 'agendada',
+        isSample: true,
+      },
+    },
+    {
+      col: 'notes',
+      id: 'sample_note_1',
+      data: {
+        ownerId,
+        studentId: 'sample_stu_marina',
+        studentName: 'Marina Costa',
+        lessonId: 'sample_les_past_2',
+        date: twoDaysAgo,
+        contentGiven: 'Estruturação de respostas diplomáticas para perguntas críticas em reuniões de conselho.',
+        vocabulary: 'to push back constructively, bottom line, trade-off, scalability, margin pressure',
+        difficulties: 'Pronúncia de "hierarchy" e uso de condicionais mistas sob pressão.',
+        homework: 'Gravar áudio de 2 minutos respondendo à objeção sobre CAC.',
+        nextSteps: 'Simulação completa do deck do Q4 na próxima aula.',
+        links: ['https://hbr.org/2023/executive-storytelling'],
+        isSample: true,
+      },
+    },
+    {
+      col: 'notes',
+      id: 'sample_note_2',
+      data: {
+        ownerId,
+        studentId: 'sample_stu_rafael',
+        studentName: 'Rafael Mendes',
+        lessonId: 'sample_les_today_1',
+        date: today,
+        contentGiven: 'Negociação de SLA, cláusulas de entrega e follow-up por e-mail.',
+        vocabulary: 'lead time, bottleneck, contingency plan, binding agreement, waiver',
+        difficulties: 'Diferença entre "on time" e "in time" em contratos.',
+        homework: 'Redigir 2 e-mails de cobrança diplomática para fornecedor.',
+        nextSteps: 'Roleplay de ligação de renegociação de frete.',
+        links: [],
+        isSample: true,
+      },
+    },
+    {
+      col: 'payments',
+      id: 'sample_pay_marina',
+      data: {
+        ownerId,
         studentId: 'sample_stu_marina',
         studentName: 'Marina Costa',
         studentWhatsapp: '85991234567',
@@ -325,9 +353,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         method: 'pix',
         status: 'pago',
         notes: 'Mensalidade paga via Pix.',
+        isSample: true,
       },
-      {
-        id: 'sample_pay_rafael',
+    },
+    {
+      col: 'payments',
+      id: 'sample_pay_rafael',
+      data: {
+        ownerId,
         studentId: 'sample_stu_rafael',
         studentName: 'Rafael Mendes',
         studentWhatsapp: '85998765432',
@@ -339,9 +372,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         method: 'pix',
         status: 'atrasado',
         notes: 'Aguardando confirmação do financeiro.',
+        isSample: true,
       },
-      {
-        id: 'sample_pay_atlas',
+    },
+    {
+      col: 'payments',
+      id: 'sample_pay_atlas',
+      data: {
+        ownerId,
         studentId: 'sample_turma_atlas',
         studentName: 'Turma In-Company Atlas',
         studentWhatsapp: '85993332211',
@@ -353,9 +391,14 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         method: 'transferencia',
         status: 'pendente',
         notes: 'Fatura mensal enviada ao RH.',
+        isSample: true,
       },
-      {
-        id: 'sample_pay_camila',
+    },
+    {
+      col: 'payments',
+      id: 'sample_pay_camila',
+      data: {
+        ownerId,
         studentId: 'sample_stu_camila',
         studentName: 'Camila Andrade',
         studentWhatsapp: '85994443322',
@@ -367,59 +410,67 @@ export async function seedSampleData(ownerId: string): Promise<void> {
         method: 'cartao',
         status: 'pago',
         notes: 'Pacote de 4 aulas avulsas.',
-      },
-    ];
-
-    for (const p of samplePayments) {
-      batch2.set(doc(db, 'payments', p.id), {
-        ownerId,
-        ...p,
         isSample: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      },
+    },
+    {
+      col: 'expenses',
+      id: 'sample_exp_1',
+      data: {
+        ownerId,
+        title: 'Assinatura Google Workspace + Meet',
+        category: 'Plataforma',
+        amount: 75,
+        date: `${monthKey}-03`,
+        notes: 'Plano mensal de videoconferência e gravação.',
+        isSample: true,
+      },
+    },
+    {
+      col: 'expenses',
+      id: 'sample_exp_2',
+      data: {
+        ownerId,
+        title: 'Materiais Harvard Business Review',
+        category: 'Didático',
+        amount: 110,
+        date: `${monthKey}-06`,
+        notes: 'Estudos de caso para alunos nível Avançado.',
+        isSample: true,
+      },
+    },
+    {
+      col: 'levelHistory',
+      id: 'sample_lvl_1',
+      data: {
+        ownerId,
+        studentId: 'sample_stu_marina',
+        studentName: 'Marina Costa',
+        fromLevel: 2,
+        toLevel: 3,
+        date: twoDaysAgo,
+        observation: 'Promovida para o nível Avançado após excelente desempenho em apresentações executivas.',
+        isSample: true,
+      },
+    },
+  ];
+
+  const CHUNK_SIZE = 4;
+  for (let i = 0; i < dependentWrites.length; i += CHUNK_SIZE) {
+    const chunk = dependentWrites.slice(i, i + CHUNK_SIZE);
+    try {
+      const batch = writeBatch(db);
+      for (const item of chunk) {
+        batch.set(doc(db, item.col, item.id), {
+          ...item.data,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${chunk[0]?.col || 'sample_dependents'}`);
     }
-
-    batch2.set(doc(db, 'expenses', 'sample_exp_1'), {
-      ownerId,
-      title: 'Assinatura Google Workspace + Meet',
-      category: 'Plataforma',
-      amount: 75,
-      date: `${monthKey}-03`,
-      notes: 'Plano mensal de videoconferência e gravação.',
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    batch2.set(doc(db, 'expenses', 'sample_exp_2'), {
-      ownerId,
-      title: 'Materiais Harvard Business Review',
-      category: 'Didático',
-      amount: 110,
-      date: `${monthKey}-06`,
-      notes: 'Estudos de caso para alunos nível Avançado.',
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    batch2.set(doc(db, 'levelHistory', 'sample_lvl_1'), {
-      ownerId,
-      studentId: 'sample_stu_marina',
-      studentName: 'Marina Costa',
-      fromLevel: 2,
-      toLevel: 3,
-      date: twoDaysAgo,
-      observation: 'Promovida para o nível Avançado após excelente desempenho em apresentações executivas.',
-      isSample: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    await batch2.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'sample_dependents');
   }
 }
 

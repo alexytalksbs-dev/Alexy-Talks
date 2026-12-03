@@ -10,6 +10,8 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -205,24 +207,40 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       setDataLoading(true);
       try {
         const settingsRef = doc(db, 'settings', uid);
-        const snap = await getDoc(settingsRef);
-        if (!snap.exists()) {
-          await setDoc(settingsRef, {
-            ownerId: uid,
-            holidays: DEFAULT_2027_HOLIDAYS,
-            recesses: DEFAULT_2027_RECESSES,
-            levels: DEFAULT_LEVELS,
-            defaultHourlyRate: 140,
-            defaultMonthlyRate: 780,
-            defaultDuration: 60,
-            pixKey: OWNER_EMAIL,
-            sampleSeeded: true,
-            updatedAt: serverTimestamp(),
-          });
-          await seedSampleData(uid);
+        let snap;
+        try {
+          snap = await getDoc(settingsRef);
+        } catch (error) {
+          handleFirestoreError(error, OperationType.GET, `settings/${uid}`);
         }
-      } catch (error) {
-        handleFirestoreError(error, OperationType.WRITE, `settings/${uid}`);
+
+        if (!snap.exists()) {
+          try {
+            await setDoc(settingsRef, {
+              ownerId: uid,
+              holidays: DEFAULT_2027_HOLIDAYS,
+              recesses: DEFAULT_2027_RECESSES,
+              levels: DEFAULT_LEVELS,
+              defaultHourlyRate: 140,
+              defaultMonthlyRate: 780,
+              defaultDuration: 60,
+              pixKey: OWNER_EMAIL,
+              sampleSeeded: true,
+              updatedAt: serverTimestamp(),
+            });
+          } catch (error) {
+            handleFirestoreError(error, OperationType.WRITE, `settings/${uid}`);
+          }
+          await seedSampleData(uid);
+        } else if (snap.data()?.sampleSeeded === true) {
+          // Recover cleanly if initial sample seeding was interrupted before dependent docs finished
+          const lessonsSnap = await getDocs(
+            query(collection(db, 'lessons'), where('ownerId', '==', uid), limit(1))
+          );
+          if (lessonsSnap.empty) {
+            await seedSampleData(uid);
+          }
+        }
       } finally {
         if (active) setDataLoading(false);
       }
@@ -800,6 +818,14 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const clearSampleData = async () => {
     const uid = requireUid();
     const count = await deleteAllSampleData(uid);
+    try {
+      await updateDoc(doc(db, 'settings', uid), {
+        sampleSeeded: false,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `settings/${uid}`);
+    }
     notify(
       count > 0
         ? `${count} registros de exemplo foram apagados.`
@@ -811,6 +837,14 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const reloadSampleData = async () => {
     const uid = requireUid();
     await seedSampleData(uid);
+    try {
+      await updateDoc(doc(db, 'settings', uid), {
+        sampleSeeded: true,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `settings/${uid}`);
+    }
     notify('Dados de exemplo carregados para demonstração.', 'gold');
   };
 
