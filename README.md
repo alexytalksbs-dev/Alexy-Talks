@@ -1,20 +1,17 @@
 # Alexy Talks — Publicação no GitHub Pages
 
-O **Alexy Talks** é um aplicativo web estático (HTML/CSS/JS) conectado diretamente ao Firebase Authentication e Cloud Firestore, pronto para rodar no **GitHub Pages**.
+Repositório de destino: `https://github.com/alexytalksbs-dev/Alexy-Talks`  
+URL final do site: `https://alexytalksbs-dev.github.io/Alexy-Talks/`
 
-## Como publicar no GitHub
+## Como ativar no GitHub Pages
 
-1. Baixe os arquivos do projeto (ou faça push para um repositório no GitHub com branch `main`).
-2. No repositório do GitHub, abra **Settings → Pages**.
+1. Envie todos os arquivos do projeto (incluindo a pasta `.github`) para o repositório `alexytalksbs-dev/Alexy-Talks`.
+2. Abra **https://github.com/alexytalksbs-dev/Alexy-Talks/settings/pages**.
 3. Em **Build and deployment → Source**, selecione **GitHub Actions**.
-4. O workflow em `.github/workflows/deploy.yml` gerará automaticamente a pasta `dist/` e publicará o site HTML em `https://<seu-usuario>.github.io/<nome-do-repositorio>/`.
+4. Aguarde a execução do workflow na aba **Actions**; o site ficará disponível em `https://alexytalksbs-dev.github.io/Alexy-Talks/`.
 
-> Caso prefira subir apenas os arquivos já compilados em HTML, execute `npm run build` localmente e publique o conteúdo da pasta `dist/`.
+## Passo obrigatório para o login Google funcionar
 
-## Passo obrigatório para o login Google funcionar no GitHub Pages
-
-Por segurança do Firebase, o login com Google só funciona em domínios autorizados:
-
-1. Acesse o [Firebase Console](https://console.firebase.google.com/project/gen-lang-client-0090024276/authentication/settings).
-2. Vá em **Authentication → Settings → Authorized domains**.
-3. Clique em **Add domain** e adicione `<seu-usuario>.github.io` (ou seu domínio personalizado).
+1. Abra o [Firebase Console — Domínios Autorizados](https://console.firebase.google.com/project/gen-lang-client-0090024276/authentication/settings).
+2. Em **Authentication → Settings → Authorized domains**, clique em **Add domain**.
+3. Adicione exatamente: `alexytalksbs-dev.github.io`.
