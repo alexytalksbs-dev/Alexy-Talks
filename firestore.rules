@@ -23,7 +23,11 @@ service cloud.firestore {
     function isAlexyOwner() {
       return isSignedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'alexystudys@gmail.com';
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'alexystudys@gmail.com',
+          'alexytalksbs@gmail.com'
+        ];
     }
     function isDocOwner() {
       return isAlexyOwner() && existing().ownerId == request.auth.uid;

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -25,6 +26,7 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  isAllowedOwnerEmail,
   OperationType,
   OWNER_EMAIL,
   testConnection,
@@ -63,6 +65,7 @@ interface AuthAndDataContextValue {
   dataLoading: boolean;
   authError: string | null;
   loginWithGoogle: () => Promise<void>;
+  switchGoogleAccount: () => Promise<void>;
   logout: () => Promise<void>;
 
   students: Student[];
@@ -172,7 +175,7 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const isAuthorized = Boolean(
     user &&
       user.emailVerified &&
-      user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase()
+      isAllowedOwnerEmail(user.email)
   );
 
   useEffect(() => {
@@ -224,7 +227,7 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
               defaultHourlyRate: 140,
               defaultMonthlyRate: 780,
               defaultDuration: 60,
-              pixKey: OWNER_EMAIL,
+              pixKey: user?.email || OWNER_EMAIL,
               sampleSeeded: true,
               updatedAt: serverTimestamp(),
             });
@@ -349,19 +352,44 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [authReady, user, isAuthorized]);
 
+  const formatAuthError = (error: unknown): string | null => {
+    const msg = error instanceof Error ? error.message : 'Erro ao entrar com Google.';
+    if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
+      return null;
+    }
+    if (msg.includes('popup-blocked')) {
+      return 'O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.';
+    }
+    if (msg.includes('unauthorized-domain')) {
+      return 'Domínio ainda não autorizado no Firebase Authentication. Adicione este domínio em Authorized domains.';
+    }
+    return msg;
+  };
+
   const loginWithGoogle = async () => {
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Erro ao entrar com Google.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
-      }
+      const friendly = formatAuthError(error);
+      if (friendly) setAuthError(friendly);
+    }
+  };
+
+  const switchGoogleAccount = async () => {
+    setAuthError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      const friendly = formatAuthError(error);
+      if (friendly) setAuthError(friendly);
     }
   };
 
   const logout = async () => {
+    setAuthError(null);
     await signOut(auth);
   };
 
@@ -869,6 +897,7 @@ export const AuthAndDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         dataLoading,
         authError,
         loginWithGoogle,
+        switchGoogleAccount,
         logout,
         students,
         lessons,

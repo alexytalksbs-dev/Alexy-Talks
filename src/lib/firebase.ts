@@ -3,7 +3,16 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-export const OWNER_EMAIL = 'alexystudys@gmail.com';
+export const ALLOWED_OWNER_EMAILS = [
+  'alexystudys@gmail.com',
+  'alexytalksbs@gmail.com',
+];
+export const OWNER_EMAIL = 'alexytalksbs@gmail.com';
+
+export function isAllowedOwnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return ALLOWED_OWNER_EMAILS.includes(email.toLowerCase());
+}
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);

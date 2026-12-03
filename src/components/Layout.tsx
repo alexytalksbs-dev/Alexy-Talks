@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeftRight,
   Calendar,
   CalendarClock,
   DollarSign,
@@ -46,7 +47,7 @@ interface LayoutProps {
 }
 
 export const Layout: React.FC<LayoutProps> = ({ activePage, onNavigate, children }) => {
-  const { user, logout, customLogoUrl, hasSampleData, clearSampleData, toasts } = useAlexy();
+  const { user, switchGoogleAccount, logout, customLogoUrl, hasSampleData, clearSampleData, toasts } = useAlexy();
   const [moreOpen, setMoreOpen] = useState(false);
   const [confirmClearSample, setConfirmClearSample] = useState(false);
 
@@ -98,14 +99,24 @@ export const Layout: React.FC<LayoutProps> = ({ activePage, onNavigate, children
               <p className="text-xs text-[#CBC5EB] truncate">{user?.email}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="w-full min-h-[40px] flex items-center justify-center gap-2 rounded-xl border border-white/15 text-xs font-medium text-[#CBC5EB] hover:text-white hover:bg-white/10 transition cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sair da conta
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={switchGoogleAccount}
+              className="w-full min-h-[40px] flex items-center justify-center gap-2 rounded-xl border border-[#F6C52A]/35 text-xs font-medium text-[#F6C52A] hover:bg-[#F6C52A]/12 transition cursor-pointer"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              Trocar conta Google
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="w-full min-h-[40px] flex items-center justify-center gap-2 rounded-xl border border-white/15 text-xs font-medium text-[#CBC5EB] hover:text-white hover:bg-white/10 transition cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sair da conta
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -260,19 +271,32 @@ export const Layout: React.FC<LayoutProps> = ({ activePage, onNavigate, children
                 );
               })}
             </div>
-            <div className="pt-2 border-t border-white/12 flex items-center justify-between gap-3">
+            <div className="pt-3 border-t border-white/12 space-y-2.5">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white truncate">Alexy Silva</p>
                 <p className="text-[11px] text-[#CBC5EB] truncate">{user?.email}</p>
               </div>
-              <button
-                type="button"
-                onClick={logout}
-                className="min-h-[44px] px-4 rounded-xl border border-white/20 text-xs font-medium text-[#CBC5EB] hover:text-white flex items-center gap-1.5 cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                Sair
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    switchGoogleAccount();
+                  }}
+                  className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#F6C52A]/40 text-xs font-medium text-[#F6C52A] hover:bg-[#F6C52A]/12 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeftRight className="w-4 h-4 shrink-0" />
+                  Trocar conta
+                </button>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="min-h-[44px] px-4 rounded-xl border border-white/20 text-xs font-medium text-[#CBC5EB] hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  Sair
+                </button>
+              </div>
             </div>
           </div>
         </div>

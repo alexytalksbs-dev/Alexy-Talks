@@ -1,7 +1,7 @@
 # Security Specification — Alexy Talks
 
 ## Data Invariants
-1. Somente a conta autenticada com Google e e-mail verificado `alexystudys@gmail.com` pode ler (`get`, `list`) ou escrever (`create`, `update`, `delete`) qualquer documento.
+1. Somente as contas autenticadas com Google e e-mail verificado `alexystudys@gmail.com` ou `alexytalksbs@gmail.com` podem ler (`get`, `list`) ou escrever (`create`, `update`, `delete`) qualquer documento pertencente ao seu próprio `ownerId == request.auth.uid`.
 2. Todo documento em `students`, `lessons`, `makeups`, `notes`, `payments`, `expenses`, `levelHistory` e `settings` deve possuir `ownerId == request.auth.uid`.
 3. Toda criação valida `createdAt == request.time` e `updatedAt == request.time`; toda atualização mantém `ownerId` e `createdAt` imutáveis e exige `updatedAt == request.time`.
 4. Todos os IDs de caminho são validados por `isValidId()` (`^[a-zA-Z0-9_\\-]+$`, máx 128 caracteres) em operações de documento único.

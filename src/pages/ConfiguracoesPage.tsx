@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Image, LogOut, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useAlexy } from '../context/AuthAndDataContext';
 import { HolidayItem, LevelDefinition, RecessItem } from '../types';
 import {
@@ -11,6 +11,9 @@ import { formatDateBR } from '../utils/dateFormat';
 
 export const ConfiguracoesPage: React.FC = () => {
   const {
+    user,
+    switchGoogleAccount,
+    logout,
     settings,
     saveSettings,
     hasSampleData,
@@ -419,6 +422,34 @@ export const ConfiguracoesPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      {/* Conta Google e Acesso */}
+      <section className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-xl text-[#F6C52A]">Conta Google e Acesso</h2>
+          <p className="text-xs text-[#CBC5EB]">
+            Conectado atualmente como <strong className="text-white">{user?.email}</strong>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={switchGoogleAccount}
+            className="min-h-[42px] inline-flex items-center gap-2 px-4 rounded-xl bg-[#F6C52A] text-[#100C53] text-xs font-semibold hover:brightness-105 cursor-pointer"
+          >
+            <ArrowLeftRight className="w-4 h-4" />
+            Trocar conta Google
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="min-h-[42px] inline-flex items-center gap-2 px-4 rounded-xl border border-white/20 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4 text-[#F58A7A]" />
+            Sair da conta
+          </button>
+        </div>
+      </section>
     </form>
   );
 };
